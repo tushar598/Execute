@@ -15,8 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Ecotrade",
-  description: "India's transparent carbon credit marketplace connecting smallholder farmers with corporations. Verified credits, blockchain audit trail, direct farmer payouts.",
+  title: "EcoMidnight — ZK Renewable Energy & Carbon Credit Exchange",
+  description: "India's privacy-preserving carbon credit marketplace on Midnight Network connecting smallholder farmers with corporations. Verified credits, ZK-proof audit trail, direct farmer payouts.",
 };
 
 

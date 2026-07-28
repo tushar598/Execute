@@ -37,14 +37,14 @@ export default function Navbar() {
                         }`}>
                         <Image 
                         src="/icon.png" 
-                        alt="EcoTrade Logo" 
+                        alt="EcoMidnight Logo" 
                         width={150} 
                         height={40} 
                         className="h-10 w-auto object-contain"
                     />
                     </div>
                     <span className={`font-bold text-xl tracking-tight transition-colors duration-300 ${scrolled ? 'text-slate-900' : 'text-white'}`}>
-                        Eco<span className={`${scrolled ? 'text-teal-600' : 'text-emerald-300'}`}>Trade</span>
+                        Eco<span className={`${scrolled ? 'text-teal-600' : 'text-emerald-300'}`}>Midnight</span>
                     </span>
                 </Link>
 

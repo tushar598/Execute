@@ -12,18 +12,18 @@ export default function Footer() {
                             <div className="w-9 h-9 bg-teal-600 rounded-xl flex items-center justify-center shadow-lg shadow-teal-500/25">
                                 <Image
                                     src="/icon.png"
-                                    alt="EcoTrade Logo"
+                                    alt="EcoMidnight Logo"
                                     width={150}
                                     height={40}
                                     className="h-10 w-auto object-contain"
                                 />
                             </div>
                             <span className="font-bold text-xl tracking-tight">
-                                Eco<span className="text-emerald-400">Trade</span>
+                                Eco<span className="text-emerald-400">Midnight</span>
                             </span>
                         </div>
                         <p className="text-slate-400 max-w-md leading-relaxed text-sm mb-6">
-                            India&apos;s transparent decentralized energy and carbon marketplace connecting producers with consumers. Every transaction is verified, hashed, and traceable from source to grid.
+                            India&apos;s privacy-preserving decentralized energy and carbon marketplace built on Midnight Network, connecting producers with consumers. Every transaction is ZK-verified, cryptographically hashed, and traceable on-chain.
                         </p>
                         <div className="flex items-center gap-3">
                             <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
@@ -55,7 +55,7 @@ export default function Footer() {
 
                 {/* Bottom bar */}
                 <div className="border-t border-white/10 pt-6 flex flex-col sm:flex-row justify-between items-center gap-4 text-slate-500 text-xs">
-                    <p>© 2026 EcoTrade Platform. All rights reserved.</p>
+                    <p>© 2026 EcoMidnight Platform. All rights reserved.</p>
                     <div className="flex gap-6">
                         <a href="#" className="hover:text-white transition-colors">Twitter</a>
                         <a href="#" className="hover:text-white transition-colors">LinkedIn</a>

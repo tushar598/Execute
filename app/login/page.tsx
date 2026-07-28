@@ -103,13 +103,13 @@ export default function Login() {
                             <div className="w-12 h-12 bg-white/20 backdrop-blur-md border border-white/30 rounded-2xl flex items-center justify-center shadow-xl">
                                 <Image 
                                                        src="/icon.png" 
-                                                       alt="EcoTrade Logo" 
+                                                       alt="EcoMidnight Logo" 
                                                        width={150} 
                                                        height={40} 
                                                        className="h-10 w-auto object-contain"
                                                    />
                             </div>
-                            <span className="font-bold text-2xl tracking-tight drop-shadow-lg">Carbon<span className="text-emerald-400">Credit</span></span>
+                            <span className="font-bold text-2xl tracking-tight drop-shadow-lg">Eco<span className="text-emerald-400">Midnight</span></span>
                         </div>
 
                         <h2 className="text-4xl xl:text-5xl font-extrabold mb-6 tracking-tight leading-[1.1] drop-shadow-2xl">
@@ -138,13 +138,13 @@ export default function Login() {
                         <div className="w-10 h-10 bg-teal-600 rounded-xl flex items-center justify-center shadow-lg shadow-teal-600/20">
                            <Image 
                                                   src="/icon.png" 
-                                                  alt="EcoTrade Logo" 
+                                                  alt="EcoMidnight Logo" 
                                                   width={150} 
                                                   height={40} 
                                                   className="h-10 w-auto object-contain"
                                               />
                         </div>
-                        <span className="font-bold text-xl text-slate-900">Carbon<span className="text-teal-600">Credit</span></span>
+                        <span className="font-bold text-xl text-slate-900">Eco<span className="text-teal-600">Midnight</span></span>
                     </div>
 
                     <div className="mb-8">

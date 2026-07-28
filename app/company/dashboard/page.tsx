@@ -140,8 +140,8 @@ export default function CompanyDashboard() {
                             <Building2 className="w-4 h-4 text-white" />
                         </div>
                         <div>
-                            <p className="text-sm font-bold text-slate-900 leading-tight tracking-tight">ESG Dashboard</p>
-                            <p className="hidden sm:block text-[10px] text-slate-400 font-semibold uppercase tracking-widest leading-none">Corporate Carbon</p>
+                            <p className="text-sm font-bold text-slate-900 leading-tight tracking-tight">EcoMidnight ESG</p>
+                            <p className="hidden sm:block text-[10px] text-slate-400 font-semibold uppercase tracking-widest leading-none">Corporate Carbon Portal</p>
                         </div>
                     </div>
 
@@ -420,7 +420,7 @@ export default function CompanyDashboard() {
                                 </div>
                                 <div className="p-3 bg-blue-50 rounded-xl border border-blue-100 flex items-center gap-3">
                                     <Shield className="w-4 h-4 text-blue-500 shrink-0" />
-                                    <p className="text-xs text-blue-700 font-medium">SHA-256 Audit Chain Active</p>
+                                    <p className="text-xs text-blue-700 font-medium">Midnight ZK Audit Chain Active</p>
                                 </div>
                             </div>
                         </section>
