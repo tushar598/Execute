@@ -1,0 +1,56 @@
+pragma language_version >= 0.23.0;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Carbon Credit Contract — Midnight Network (Unshielded / Transparent)
+// Compiler: compactc 0.31.1  |  Language: 0.23.0
+//
+// Unshielded tokens are fully public on the Midnight ledger — ideal for
+// a verifiable carbon credit audit trail.
+//
+// Circuits:
+//   mintCarbonCredit(amount)            — mints tokens to this contract
+//   transferCarbonCredit(amount, to)    — transfers tokens to a buyer wallet
+//   getCreditTokenColor()               — returns the token's unique color ID
+//
+// Compile:
+//   export PATH="$HOME/.local/bin:$PATH"
+//   compact compile contracts/carbon_credit.compact contracts/managed/
+// ─────────────────────────────────────────────────────────────────────────────
+
+import CompactStandardLibrary;
+
+// ─── Mint ─────────────────────────────────────────────────────────────────────
+// Mints `amount` carbon credit tokens assigned to this contract's address.
+// Call this once after deployment to fund the contract with initial credits.
+// Returns: the token color (Bytes<32>) — save this as your token identifier.
+export circuit mintCarbonCredit(amount: Uint<64>): Bytes<32> {
+    const domain: Bytes<32> = pad(32, "carbon_credit:v1");
+    const color = mintUnshieldedToken(
+        disclose(domain),
+        disclose(amount),
+        left<ContractAddress, UserAddress>(kernel.self())
+    );
+    return color;
+}
+
+// ─── Transfer ─────────────────────────────────────────────────────────────────
+// Transfers `amount` carbon credit tokens from this contract to a buyer wallet.
+// Called by BuyCreditButton after the off-chain fiat payment is confirmed.
+// The on-chain txHash of this circuit call is what gets stored in MongoDB.
+export circuit transferCarbonCredit(amount: Uint<64>, recipient: UserAddress): [] {
+    const domain: Bytes<32> = pad(32, "carbon_credit:v1");
+    const color = tokenType(domain, kernel.self());
+    sendUnshielded(
+        color,
+        disclose(amount) as Uint<128>,
+        right<ContractAddress, UserAddress>(disclose(recipient))
+    );
+}
+
+// ─── Query Token Color ────────────────────────────────────────────────────────
+// Returns the unique color that identifies this contract's carbon credit token.
+// Use this to look up balances on the Midnight explorer / indexer.
+export circuit getCreditTokenColor(): Bytes<32> {
+    const domain: Bytes<32> = pad(32, "carbon_credit:v1");
+    return tokenType(domain, kernel.self());
+}

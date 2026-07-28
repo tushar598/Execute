@@ -25,6 +25,35 @@ async function getLastHash(): Promise<string> {
 }
 
 /**
+ * Midnight Network hybrid txHash resolver.
+ *
+ * Prefers the real on-chain hash sent by the frontend wallet (midnightTxHash)
+ * when it is a valid 64-char hex string. Falls back to the existing sha256
+ * chain-hash so nothing breaks when the wallet is not connected (e.g. tests).
+ *
+ * @param midnightTxHash - Optional real txHash from the Midnight wallet
+ * @param fallbackPayload - JSON payload to sha256 if no real hash is provided
+ * @param previousHash    - Previous AuditLog hash (for the fallback chain)
+ */
+function resolveTxHash(
+    midnightTxHash: string | undefined,
+    fallbackPayload: string,
+    previousHash: string,
+): string {
+    const isMidnightHash =
+        typeof midnightTxHash === 'string' &&
+        /^[0-9a-f]{64}$/i.test(midnightTxHash.replace(/^0x/, ''));
+
+    if (isMidnightHash) {
+        // Strip '0x' prefix if present — store the raw 64-char hex
+        return midnightTxHash.replace(/^0x/, '');
+    }
+
+    // Graceful fallback: keep the existing sha256 behaviour
+    return sha256Hash(previousHash + fallbackPayload);
+}
+
+/**
  * POST /api/company/buy_project
  *
  * Unified buyer route for both community and individual farmer credit pools.
@@ -48,7 +77,7 @@ export async function POST(req: NextRequest) {
         if (!decoded?.id) return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
 
         const body = await req.json();
-        const { poolType = 'community', communityId, farmerId, creditsRequested, reason } = body;
+        const { poolType = 'community', communityId, farmerId, creditsRequested, reason, midnightTxHash } = body;
 
         if (!creditsRequested || !reason) {
             return NextResponse.json({ error: 'creditsRequested and reason are required' }, { status: 400 });
@@ -166,7 +195,7 @@ export async function POST(req: NextRequest) {
                 remaining -= deduct;
             }
 
-            // Audit log
+            // Audit log — use real Midnight txHash if provided, else sha256 fallback
             const prevHash = await getLastHash();
             const purchaseHashPayload = JSON.stringify({
                 action: 'individual_credit_purchased',
@@ -177,7 +206,7 @@ export async function POST(req: NextRequest) {
                 reason,
                 timestamp: new Date().toISOString(),
             });
-            const purchaseTxHash = sha256Hash(prevHash + purchaseHashPayload);
+            const purchaseTxHash = resolveTxHash(midnightTxHash, purchaseHashPayload, prevHash);
 
             await CompanyDeals.create({
                 companyId: decoded.id,
@@ -321,7 +350,8 @@ export async function POST(req: NextRequest) {
                         memberPayout,
                         timestamp: new Date().toISOString(),
                     });
-                    const memberTxHash = sha256Hash(prevHash + hashPayload);
+                    // Member-distribution logs reference the same on-chain tx
+                    const memberTxHash = resolveTxHash(midnightTxHash, hashPayload, prevHash);
 
                     await AuditLog.create({
                         action: 'credit_distributed',
@@ -369,7 +399,8 @@ export async function POST(req: NextRequest) {
             reason,
             timestamp: new Date().toISOString(),
         });
-        const purchaseTxHash = sha256Hash(prevHashForPurchase + purchaseHashPayload);
+        // Use real Midnight txHash if provided by the frontend, else sha256 fallback
+        const purchaseTxHash = resolveTxHash(midnightTxHash, purchaseHashPayload, prevHashForPurchase);
 
         await CompanyDeals.create({
             companyId: decoded.id,

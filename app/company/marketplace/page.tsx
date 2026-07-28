@@ -1,14 +1,20 @@
 "use client";
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
     ShoppingCart, Loader2, ArrowLeft, Leaf, User,
     CheckCircle, AlertCircle, Globe, Building2,
-    TrendingUp, Shield, BadgeIndianRupee, Download,
-    QrCode, Award, Sprout
+    TrendingUp, Shield, BadgeIndianRupee,
+    QrCode, Award, Sprout, Wallet, Unlink, Link2
 } from 'lucide-react';
 import { MARKET_PRICE_PER_CREDIT } from '@/app/lib/constants';
+import { useMidnightWallet } from '@/app/hooks/useMidnightWallet';
+
+// Token type (color) produced by getCreditTokenColor() in the deployed contract.
+// Replace with the real hex color after deployment.
+const MIDNIGHT_TOKEN_TYPE =
+    process.env.NEXT_PUBLIC_MIDNIGHT_TOKEN_TYPE ?? 'carbon_credit_token_placeholder';
 
 const CREDIT_REQUEST_REASONS = [
     'Air Pollution Offset',
@@ -187,11 +193,25 @@ export default function CompanyMarketplace() {
     const [error, setError] = useState('');
     const [purchaseSummary, setPurchaseSummary] = useState<PurchaseSummary | null>(null);
     const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
+    const [lastTxHash, setLastTxHash] = useState<string | null>(null);
 
     const [selectedListing, setSelectedListing] = useState<UnifiedListing | null>(null);
     const [creditsRequested, setCreditsRequested] = useState(0);
     const [reason, setReason] = useState(CREDIT_REQUEST_REASONS[0]);
     const [isBuying, setIsBuying] = useState(false);
+
+    // ── Midnight Wallet ──────────────────────────────────────────────────────
+    const {
+        connect: connectWallet,
+        transferCredits,
+        address: walletAddress,
+        network: walletNetwork,
+        isConnected: walletConnected,
+        isLoading: walletLoading,
+        status: walletStatus,
+        error: walletError,
+        disconnect: disconnectWallet,
+    } = useMidnightWallet();
 
     const fetchListings = async () => {
         setIsLoading(true);
@@ -222,10 +242,28 @@ export default function CompanyMarketplace() {
         setIsBuying(true);
         setError('');
         setPurchaseSummary(null);
+        let midnightTxHash: string | undefined;
 
+        try {
+            // ── Step 1: Get a real Midnight on-chain txHash ──────────────────
+            // Connect wallet if not already connected
+            if (!walletConnected) {
+                await connectWallet();
+            }
+            // Submit the on-chain carbon credit transfer
+            const result = await transferCredits(creditsRequested, MIDNIGHT_TOKEN_TYPE);
+            midnightTxHash = result.txHash;
+            setLastTxHash(midnightTxHash);
+        } catch (walletErr: any) {
+            // Wallet unavailable / user rejected — proceed without on-chain tx
+            console.warn('[Midnight] Wallet tx skipped:', walletErr?.message);
+            midnightTxHash = undefined;
+        }
+
+        // ── Step 2: Post to API with real txHash (or fallback SHA-256) ───────
         const body = selectedListing.poolType === 'community'
-            ? { poolType: 'community', communityId: selectedListing.communityId, creditsRequested, reason }
-            : { poolType: 'individual', farmerId: selectedListing.userId, creditsRequested, reason };
+            ? { poolType: 'community', communityId: selectedListing.communityId, creditsRequested, reason, midnightTxHash }
+            : { poolType: 'individual', farmerId: selectedListing.userId, creditsRequested, reason, midnightTxHash };
 
         try {
             const res = await fetch('/api/company/buy_project', {
@@ -281,11 +319,60 @@ export default function CompanyMarketplace() {
                     <div className="w-8 h-8 sm:w-10 sm:h-10 bg-teal-600 rounded-xl flex items-center justify-center text-white shrink-0">
                         <ShoppingCart className="w-5 h-5 sm:w-6 sm:h-6" />
                     </div>
-                    <div>
+                    <div className="flex-1">
                         <h1 className="text-base sm:text-xl font-bold text-slate-900">Carbon Marketplace</h1>
                         <p className="text-[10px] sm:text-xs text-slate-400 font-medium">Purchase verified carbon credits</p>
                     </div>
+
+                    {/* ── Midnight Wallet Connect Pill ───────────────────── */}
+                    <div className="ml-auto">
+                        {walletConnected ? (
+                            <div className="flex items-center gap-2">
+                                <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-violet-50 border border-violet-200 rounded-full">
+                                    <span className="w-2 h-2 rounded-full bg-violet-500 animate-pulse" />
+                                    <span className="text-[11px] font-mono text-violet-700 font-semibold">
+                                        {walletAddress?.slice(0, 8)}…{walletAddress?.slice(-5)}
+                                    </span>
+                                    {walletNetwork && (
+                                        <span className="text-[9px] font-bold uppercase tracking-wide text-violet-400 border border-violet-200 rounded-full px-1.5 py-0.5">
+                                            {walletNetwork}
+                                        </span>
+                                    )}
+                                </div>
+                                <button
+                                    onClick={disconnectWallet}
+                                    title="Disconnect wallet"
+                                    className="p-2 hover:bg-red-50 rounded-lg transition-colors group"
+                                >
+                                    <Unlink className="w-4 h-4 text-slate-400 group-hover:text-red-500 transition-colors" />
+                                </button>
+                            </div>
+                        ) : (
+                            <button
+                                onClick={connectWallet}
+                                disabled={walletLoading}
+                                className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-violet-600 hover:bg-violet-500 disabled:opacity-60 text-white text-xs font-bold rounded-xl transition-all shadow-lg shadow-violet-500/20"
+                            >
+                                {walletLoading
+                                    ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                    : <Wallet className="w-3.5 h-3.5" />
+                                }
+                                <span className="hidden sm:inline">
+                                    {walletLoading ? 'Connecting…' : 'Connect Wallet'}
+                                </span>
+                            </button>
+                        )}
+                    </div>
                 </div>
+
+                {/* Wallet error sub-bar */}
+                {walletError && (
+                    <div className="bg-amber-50 border-t border-amber-200 px-4 py-1.5 text-center">
+                        <p className="text-[11px] text-amber-700 font-medium">
+                            ⚠ Wallet: {walletError} — purchases will use SHA-256 fallback.
+                        </p>
+                    </div>
+                )}
             </header>
 
             <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-24 sm:pt-32">
@@ -359,7 +446,12 @@ export default function CompanyMarketplace() {
                             </div>
                         </div>
                         <div className="bg-white rounded-2xl p-4 border border-emerald-100">
-                            <p className="text-[10px] text-slate-400 font-bold uppercase mb-1">Blockchain Audit Hash (SHA-256)</p>
+                            <div className="flex items-center gap-2 mb-1">
+                                {lastTxHash
+                                    ? <><span className="w-2 h-2 rounded-full bg-violet-500" /><p className="text-[10px] text-violet-600 font-bold uppercase">Midnight Wallet Signature (Verifiable ✓)</p></>
+                                    : <><span className="w-2 h-2 rounded-full bg-slate-400" /><p className="text-[10px] text-slate-400 font-bold uppercase">Blockchain Audit Hash (SHA-256 Fallback)</p></>
+                                }
+                            </div>
                             <p className="text-xs font-mono text-slate-600 break-all">{purchaseSummary.txHash}</p>
                         </div>
                     </div>
@@ -468,7 +560,7 @@ export default function CompanyMarketplace() {
                                         <div className="flex items-center justify-between">
                                             <div className="flex items-center gap-2">
                                                 <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
-                                                <span className="text-xs text-emerald-800 font-medium">Direct to Sellers' Accounts</span>
+                                                <span className="text-xs text-emerald-800 font-medium">Direct to Sellers Accounts</span>
                                                 <span className="text-[10px] font-bold text-emerald-600 bg-emerald-100 px-1.5 py-0.5 rounded-full">80%</span>
                                             </div>
                                             <span className="text-xs font-bold text-emerald-900">₹{farmerShare.toLocaleString()}</span>
@@ -507,6 +599,30 @@ export default function CompanyMarketplace() {
                                 </div>
                             )}
 
+                            {/* Wallet status chip inside modal */}
+                            <div className="flex items-center gap-2 mb-4 p-3 rounded-xl bg-slate-50 border border-slate-100">
+                                {walletConnected ? (
+                                    <>
+                                        <span className="w-2 h-2 rounded-full bg-violet-500 shrink-0 animate-pulse" />
+                                        <span className="text-[11px] text-violet-700 font-semibold flex-1">Midnight wallet connected</span>
+                                        <Link2 className="w-3 h-3 text-violet-400" />
+                                    </>
+                                ) : (
+                                    <>
+                                        <span className="w-2 h-2 rounded-full bg-slate-300 shrink-0" />
+                                        <span className="text-[11px] text-slate-500 flex-1">No wallet — will use SHA-256 fallback</span>
+                                        <button
+                                            type="button"
+                                            onClick={connectWallet}
+                                            disabled={walletLoading}
+                                            className="text-[11px] text-violet-600 font-bold hover:underline disabled:opacity-50"
+                                        >
+                                            {walletLoading ? 'Connecting…' : 'Connect'}
+                                        </button>
+                                    </>
+                                )}
+                            </div>
+
                             <div className="flex gap-3">
                                 <button
                                     onClick={() => { setSelectedListing(null); setError(''); }}
@@ -519,7 +635,14 @@ export default function CompanyMarketplace() {
                                     disabled={isBuying || creditsRequested <= 0 || creditsRequested > selectedListing.availableCredits}
                                     className="flex-1 py-3 bg-teal-600 text-white font-bold rounded-xl hover:bg-teal-500 transition-all flex items-center justify-center gap-2 text-sm disabled:opacity-50 shadow-lg shadow-teal-500/20"
                                 >
-                                    {isBuying ? <><Loader2 className="w-4 h-4 animate-spin" /> Processing...</> : <><ShoppingCart className="w-4 h-4" /> Confirm & Pay</>}
+                                    {isBuying
+                                        ? <><Loader2 className="w-4 h-4 animate-spin" />
+                                            {walletStatus === 'signing' ? 'Sign in Wallet…' : 'Processing…'}
+                                          </>
+                                        : <><ShoppingCart className="w-4 h-4" />
+                                            {walletConnected ? 'Sign & Buy on Midnight' : 'Confirm & Pay'}
+                                          </>
+                                    }
                                 </button>
                             </div>
                         </div>
@@ -591,7 +714,7 @@ export default function CompanyMarketplace() {
                                         <div className="flex items-center gap-2 mb-4">
                                             <Shield className="w-3.5 h-3.5 text-emerald-500" />
                                             <p className="text-[10px] text-slate-500 font-medium">
-                                                {isCommunity ? 'Community Verified' : 'AI Verified'} · SHA-256 Audit Trail
+                                                {isCommunity ? 'Community Verified' : 'AI Verified'} · {walletConnected ? 'Midnight Network' : 'SHA-256'} Audit Trail
                                             </p>
                                         </div>
 
