@@ -4,11 +4,7 @@
   <img src="https://img.shields.io/badge/Status-Completed-brightgreen?style=for-the-badge" alt="Status" />
 </p>
 
-<h1 align="center">🌿 EcoMidnight — ZK Privacy-Preserving Renewable Energy & Carbon Credit Exchange</h1>
-
-<p align="center">
-  <b>India's first privacy-preserving dual-marketplace platform built on Midnight Network — connecting renewable energy producers, sustainable farmers, consumers, and corporations with Zero-Knowledge verified carbon credits and peer-to-peer green energy.</b>
-</p>
+<h1 align="center">🌿 EcoTrade</h1>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Midnight-Compact%20v0.16-purple?logo=cardano" alt="Midnight Compact" />
@@ -28,7 +24,8 @@
 |---|---|---|
 | 🏆 | **Tushar Singh Chouhan** | Team Lead |
 | 👩‍💻 | **Sheetal Pandey** | Team Member |
-| 👨‍💻 | **Karan Verma** | Team Member |
+| 👨‍💻 | **Vinita Parmar** | Team Member |
+| 👨‍💻 | **Vaibhav Raj Singh Panwar** | Team Member |
 
 **Team Name:** `Hustlers`  
 **Hackathon:** `Midnight Rise-In Hackathon`  
